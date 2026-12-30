@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tủ đồ cá nhân AI — Pop-Sticker V1.1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            canvas: '#FAF8F5',
+            ink: '#1E1E24',
+            line: '#E6E1D8',
+            popYellow: '#FFD447',
+            popPurple: '#C8B6FF',
+            popMint: '#7CE0C3',
+            popPink: '#FF9EBB'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #1E1E24;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    /* Đổ bóng cứng kiểu sticker chỉ dùng cho CTA, tab active & badge nổi bật */
+    .sticker-hard {
+      border: 1.5px solid #1E1E24;
+      box-shadow: 0 3px 0 #1E1E24;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .sticker-hard:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1E1E24;
+    }
+    .sticker-badge {
+      border: 1.5px solid #1E1E24;
+      box-shadow: 0 2px 0 #1E1E24;
+    }
+    /* Card món đồ sạch sẽ, ít nhiễu để làm nổi bật ảnh trang phục */
+    .clean-card {
+      background: #FFFFFF;
+      border: 1.5px solid #E6E1D8;
+      border-radius: 22px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .clean-card:hover {
+      border-color: #1E1E24;
+    }
+    /* Ẩn thanh cuộn nhưng vẫn vuốt ngang mượt trên mobile */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-canvas text-ink antialiased selection:bg-popYellow selection:text-ink">
+
+  <!-- ==================== HEADER GỌN (2 TAB + 1 CTA CHÍNH) ==================== -->
+  <header class="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-3 sm:px-6">
+      <!-- Thương hiệu + 2 tab chính -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2">
+          <span class="flex h-9 w-9 items-center justify-center rounded-2xl bg-popPurple text-base font-extrabold sticker-badge" aria-hidden="true">✦</span>
+          <span class="hidden text-sm font-extrabold tracking-tight sm:inline">Tủ đồ AI</span>
+        </div>
+
+        <nav class="flex items-center gap-1.5 rounded-2xl border border-line bg-white p-1" aria-label="Chức năng chính">
+          <button id="tabWardrobe" type="button" class="rounded-xl px-3.5 py-1.5 text-xs font-bold sm:text-sm bg-popYellow text-ink sticker-hard">
+            Tủ đồ <span id="wardrobeBadgeCount" class="ml-1 rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-extrabold">8</span>
+          </button>
+          <button id="tabOutfit" type="button" class="rounded-xl px-3.5 py-1.5 text-xs font-bold text-ink/70 hover:text-ink sm:text-sm">
+            Phối đồ
+          </button>
+        </nav>
+      </div>
+
+      <!-- CTA chính duy nhất ở góc phải -->
+      <button id="btnOpenAddModal" type="button" class="inline-flex items-center gap-1.5 rounded-2xl bg-popMint px-3.5 py-2 text-xs font-extrabold text-ink sticker-hard sm:px-4 sm:text-sm">
+        <span class="text-base leading-none">+</span>
+        <span>Thêm đồ</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-3.5 py-4 pb-20 sm:px-6 sm:py-6">
+
+    <!-- ==================== MÀN 1: TỦ ĐỒ (WARDROBE) ==================== -->
+    <section id="viewWardrobe" class="space-y-4">
+      <!-- Thanh tìm kiếm + lọc chất liệu gọn -->
+      <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <!-- Chip danh mục vuốt ngang mượt trên mobile 375px -->
+        <div id="categoryFilterBar" class="no-scrollbar flex items-center gap-1.5 overflow-x-auto py-0.5">
+          <button type="button" data-cat="all" class="cat-chip shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white">Tất cả</button>
+          <button type="button" data-cat="Áo" class="cat-chip shrink-0 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink/80 hover:border-ink">Áo</button>
+          <button type="button" data-cat="Quần/Váy" class="cat-chip shrink-0 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink/80 hover:border-ink">Quần/Váy</button>
+          <button type="button" data-cat="Áo khoác" class="cat-chip shrink-0 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink/80 hover:border-ink">Áo khoác</button>
+          <button type="button" data-cat="Giày/Phụ kiện" class="cat-chip shrink-0 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink/80 hover:border-ink">Giày/Phụ kiện</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="materialFilterSelect" aria-label="Lọc theo chất liệu" class="rounded-2xl border border-line bg-white px-3 py-2 text-xs font-semibold text-ink focus:border-ink focus:outline-none">
+            <option value="all">Mọi chất liệu</option>
+          </select>
+          <div class="relative flex-1 sm:w-48">
+            <input id="searchWardrobeInput" type="search" placeholder="Tìm món, màu..." class="w-full rounded-2xl border border-line bg-white py-2 pl-3.5 pr-3 text-xs font-medium text-ink placeholder:text-ink/40 focus:border-ink focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Chú thích nhỏ trạng thái thẻ (phân biệt AI gợi ý vs Đã xác nhận) -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/65">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block h-2.5 w-2.5 rounded-full bg-popMint border border-ink"></span> Thẻ đã xác nhận
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block rounded-md border border-dashed border-ink bg-popPurple/35 px-1.5 py-0.2 text-[10px] font-bold text-ink">⚡ AI gợi ý</span> Chạm để duyệt 1 chạm
+          </span>
+        </div>
+        <button id="btnResetSeed" type="button" class="underline hover:text-ink">Khôi phục 8 món mẫu</button>
+      </div>
+
+      <!-- Lưới thẻ món đồ -->
+      <div id="wardrobeGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 sm:gap-4"></div>
+    </section>
+
+    <!-- ==================== MÀN 2: PHỐI ĐỒ (OUTFIT STUDIO) ==================== -->
+    <section id="viewOutfit" class="hidden space-y-5">
+      <!-- Bảng điều khiển ngữ cảnh gọn gàng -->
+      <div class="rounded-[24px] border-[1.5px] border-ink bg-white p-4 sm:p-5">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="flex flex-col gap-1 text-xs font-bold text-ink/75">
+            Mục đích
+            <select id="ctxPurpose" class="rounded-2xl border-[1.5px] border-line bg-canvas px-3 py-2.5 text-xs font-bold text-ink focus:border-ink focus:outline-none">
+              <option value="Đi làm">Đi làm</option>
+              <option value="Đi cà phê">Đi cà phê</option>
+              <option value="Hẹn hò">Hẹn hò</option>
+              <option value="Dự tiệc/Sự kiện">Dự tiệc/Sự kiện</option>
+              <option value="Du lịch">Du lịch</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1 text-xs font-bold text-ink/75">
+            Thời tiết
+            <select id="ctxWeather" class="rounded-2xl border-[1.5px] border-line bg-canvas px-3 py-2.5 text-xs font-bold text-ink focus:border-ink focus:outline-none">
+              <option value="Nóng ẩm">Nóng ẩm</option>
+              <option value="Mát mẻ" selected>Mát mẻ</option>
+              <option value="Se lạnh">Se lạnh</option>
+              <option value="Mưa nhẹ">Mưa nhẹ</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1 text-xs font-bold text-ink/75 sm:col-span-2 lg:col-span-2">
+            Neo 1 món (tùy chọn — bắt buộc dùng món này)
+            <div class="flex gap-2">
+              <select id="ctxAnchor" class="min-w-0 flex-1 rounded-2xl border-[1.5px] border-line bg-canvas px-3 py-2.5 text-xs font-bold text-ink focus:border-ink focus:outline-none">
+                <option value="">Không neo món nào (AI tự chọn hết)</option>
+              </select>
+              <button id="btnGenerateOutfit" type="button" class="shrink-0 rounded-2xl bg-popYellow px-4 py-2.5 text-xs font-extrabold text-ink sticker-hard">
+                ✦ Phối đồ
+              </button>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Khung hiển thị bộ đồ đang phối (4 slot có thể Khóa từng món) -->
+      <div class="rounded-[24px] border-[1.5px] border-ink bg-white p-4 sm:p-5">
+        <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="rounded-xl bg-popPurple px-2.5 py-1 text-xs font-extrabold text-ink sticker-badge">Gợi ý từ tủ thật</span>
+            <span id="outfitScoreTag" class="rounded-xl bg-popPink/50 px-2.5 py-1 text-xs font-bold text-ink">Hợp vibe 96%</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnRerollUnlocked" type="button" class="rounded-2xl bg-canvas px-3.5 py-2 text-xs font-extrabold text-ink sticker-hard hover:bg-popYellow/60">
+              ↻ Đổi phần còn lại
+            </button>
+            <button id="btnSaveOutfit" type="button" class="rounded-2xl bg-popMint px-3.5 py-2 text-xs font-extrabold text-ink sticker-hard">
+              ♥ Lưu bộ đồ
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Slot phối đồ: Áo / Quần-Váy / Khoác / Giày-Phụ kiện -->
+        <div id="outfitSlotsGrid" class="grid grid-cols-2 gap-3 md:grid-cols-4 sm:gap-3.5"></div>
+
+        <!-- Lý do phối đồ ngắn gọn, thực tế -->
+        <div class="mt-4 rounded-2xl border border-line bg-canvas p-3.5">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-ink/55">Vì sao bộ này hợp?</p>
+          <p id="outfitReasonText" class="mt-1 text-xs leading-relaxed font-medium text-ink sm:text-sm"></p>
+        </div>
+      </div>
+
+      <!-- Danh sách bộ đồ đã lưu -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold tracking-tight">Bộ đồ đã lưu (<span id="savedOutfitsCount">0</span>)</h2>
+          <span class="text-xs text-ink/55">Chạm để nạp lại lên khung phối</span>
+        </div>
+        <div id="savedOutfitsGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL / BOTTOM SHEET THÊM & SỬA ĐỒ ==================== -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
+    <div class="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] border-[1.5px] border-ink bg-white sm:rounded-[28px]">
+      <!-- Header modal -->
+      <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+        <h2 id="modalHeading" class="text-base font-extrabold">Thêm món vào tủ</h2>
+        <button id="btnCloseModal" type="button" class="rounded-xl border border-line bg-canvas px-3 py-1 text-xs font-bold hover:border-ink">Đóng</button>
+      </div>
+
+      <!-- Form nội dung -->
+      <form id="itemForm" class="flex-1 space-y-3.5 overflow-y-auto p-5">
+        <input type="hidden" id="fieldId" />
+
+        <!-- Khu vực ảnh + Preview -->
+        <div class="flex items-center gap-3.5 rounded-2xl border-[1.5px] border-dashed border-ink/40 bg-canvas p-3">
+          <div id="modalThumbPreview" class="h-24 w-20 shrink-0 overflow-hidden rounded-2xl border border-line bg-white"></div>
+          <div class="space-y-2 text-xs">
+            <p class="font-bold text-ink">Ảnh món đồ thật hoặc minh họa tự động</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer rounded-xl bg-popYellow px-3 py-1.5 text-xs font-extrabold text-ink sticker-hard">
+                Chọn ảnh từ máy
+                <input id="fieldPhotoInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="btnClearPhoto" type="button" class="rounded-xl border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-ink/75 hover:border-ink">Dùng hình vẽ SVG</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tên món + Nút AI gợi ý thẻ -->
+        <div>
+          <label for="fieldName" class="mb-1 block text-xs font-bold text-ink/75">Tên món đồ</label>
+          <div class="flex gap-2">
+            <input id="fieldName" type="text" required placeholder="VD: Áo sơ mi linen trắng kem" class="min-w-0 flex-1 rounded-2xl border-[1.5px] border-line bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink placeholder:text-ink/35 focus:border-ink focus:outline-none" />
+            <button id="btnAiSuggestTags" type="button" class="shrink-0 rounded-2xl bg-popPurple px-3 py-2 text-xs font-extrabold text-ink sticker-hard">
+              ⚡ AI gợi ý thẻ
+            </button>
+          </div>
+          <p id="aiHintBanner" class="mt-1.5 hidden rounded-xl border border-dashed border-ink bg-popPurple/25 px-3 py-1.5 text-[11px] font-semibold text-ink">
+            ⚡ AI đã điền nháp thẻ dựa trên tên món — bạn có thể chỉnh lại 1 chạm bên dưới trước khi lưu.
+          </p>
+        </div>
+
+        <!-- 4 thuộc tính chính -->
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block text-xs font-bold text-ink/75">
+            Loại trang phục
+            <select id="fieldCategory" class="mt-1 w-full rounded-2xl border-[1.5px] border-line bg-canvas px-3 py-2.5 text-xs font-bold text-ink focus:border-ink focus:outline-none">
+              <option value="Áo">Áo</option>
+              <option value="Quần/Váy">Quần/Váy</option>
+              <option value="Áo khoác">Áo khoác</option>
+              <option value="Giày/Phụ kiện">Giày/Phụ kiện</option>
+            </select>
+          </label>
+
+          <label class="block text-xs font-bold text-ink/75">
+            Chất liệu
+            <select id="fieldMaterial" class="mt-1 w-full rounded-2xl border-[1.5px] border-line bg-canvas px-3 py-2.5 text-xs font-bold text-ink focus:border-ink focus:outline-none">
+              <option value="Linen">Linen</option>
+              <option value="Cotton">Cotton</option>
+              <option value="Denim">Denim</option>
+              <option value="Lụa">Lụa</option>
+              <option value="Len mỏng">Len mỏng</option>
+              <option value="Kaki">Kaki</option>
+              <option value="Da">Da</option>
+              <option value="Tuytsi">Tuytsi</option>
+            </select>
+          </label>
+
+          <label class="block text-xs font-bold text-ink/75">
+            Màu chủ đạo
+            <select id="fieldColor" class="mt-1 w-full rounded-2xl border-[1.5px] border-line bg-canvas px-3 py-2.5 text-xs font-bold text-ink focus:border-ink focus:outline-none">
+              <option value="Trắng kem">Trắng kem</option>
+              <option value="Đen">Đen</option>
+              <option value="Be cát">Be cát</option>
+              <option value="Xanh denim">Xanh denim</option>
+              <option value="Xám khói">Xám khói</option>
+              <option value="Hồng phấn">Hồng phấn</option>
+              <option value="Xanh olive">Xanh olive</option>
+              <option value="Nâu da">Nâu da</option>
+            </select>
+          </label>
+
+          <label class="block text-xs font-bold text-ink/75">
+            Độ trang trọng
+            <select id="fieldFormality" class="mt-1 w-full rounded-2xl border-[1.5px] border-line bg-canvas px-3 py-2.5 text-xs font-bold text-ink focus:border-ink focus:outline-none">
+              <option value="1">1 · Thoải mái / Đi chơi</option>
+              <option value="2">2 · Năng động hằng ngày</option>
+              <option value="3">3 · Lịch sự nhẹ nhàng</option>
+              <option value="4">4 · Công sở chỉn chu</option>
+              <option value="5">5 · Dự tiệc / Trang trọng</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Trạng thái xác nhận thẻ -->
+        <label class="flex cursor-pointer items-center justify-between rounded-2xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-bold">
+          <span>Xác nhận thẻ màu & chất liệu này đã chuẩn</span>
+          <input id="fieldVerified" type="checkbox" checked class="h-4 w-4 accent-ink" />
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btnCancelModal" type="button" class="rounded-2xl border border-line bg-white px-4 py-2.5 text-xs font-bold">Hủy</button>
+          <button type="submit" class="rounded-2xl bg-popMint px-5 py-2.5 text-xs font-extrabold text-ink sticker-hard">Lưu món đồ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST THÔNG BÁO GỌN ==================== -->
+  <div id="toastStack" class="pointer-events-none fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2"></div>
+
+  <script>
+    const STORAGE_KEY = 'tu_do_ca_nhan_ai_pop_v1_1';
+
+    const COLOR_SWATCHES = {
+      'Trắng kem': '#F7F4EC',
+      'Đen': '#222228',
+      'Be cát': '#DECBA4',
+      'Xanh denim': '#547AA5',
+      'Xám khói': '#9CA3AF',
+      'Hồng phấn': '#F7B2C4',
+      'Xanh olive': '#6E7F62',
+      'Nâu da': '#8B5A3C'
+    };
+
+    /* 8 món đồ mẫu đa dạng chất liệu, màu sắc & trạng thái duyệt */
+    const SEED_ITEMS = [
+      { id: 'w1', name: 'Áo sơ mi linen trắng kem', category: 'Áo', material: 'Linen', color: 'Trắng kem', formality: 4, verified: true, image: '' },
+      { id: 'w2', name: 'Áo thun cotton đen dáng suông', category: 'Áo', material: 'Cotton', color: 'Đen', formality: 2, verified: true, image: '' },
+      { id: 'w3', name: 'Áo kiểu lụa hồng phấn', category: 'Áo', material: 'Lụa', color: 'Hồng phấn', formality: 4, verified: false, image: '' },
+      { id: 'w4', name: 'Quần jeans xanh denim ống đứng', category: 'Quần/Váy', material: 'Denim', color: 'Xanh denim', formality: 2, verified: true, image: '' },
+      { id: 'w5', name: 'Quần tây tuytsi xám khói', category: 'Quần/Váy', material: 'Tuytsi', color: 'Xám khói', formality: 5, verified: true, image: '' },
+      { id: 'w6', name: 'Áo cardigan len mỏng be cát', category: 'Áo khoác', material: 'Len mỏng', color: 'Be cát', formality: 3, verified: false, image: '' },
+      { id: 'w7', name: 'Áo khoác kaki xanh olive', category: 'Áo khoác', material: 'Kaki', color: 'Xanh olive', formality: 3, verified: true, image: '' },
+      { id: 'w8', name: 'Giày loafer da nâu cổ điển', category: 'Giày/Phụ kiện', material: 'Da', color: 'Nâu da', formality: 4, verified: true, image: '' }
+    ];
+
+    const SEED_SAVED_OUTFITS = [
+      {
+        id: 'so1',
+        title: 'Đi làm thanh lịch',
+        purpose: 'Đi làm',
+        weather: 'Mát mẻ',
+        slots: { top: 'w1', bottom: 'w5', outer: 'w6', shoe: 'w8' },
+        reason: 'Sơ mi linen trắng kem kết hợp quần tây xám khói giữ độ lịch sự vừa đủ, khoác thêm cardigan len mỏng be cát hợp tiết trời mát mẻ.'
+      }
+    ];
+
+    const state = {
+      activeTab: 'wardrobe',
+      items: [],
+      savedOutfits: [],
+      filterCategory: 'all',
+      filterMaterial: 'all',
+      searchQuery: '',
+      purpose: 'Đi làm',
+      weather: 'Mát mẻ',
+      anchorId: '',
+      currentSlots: { top: '', bottom: '', outer: '', shoe: '' },
+      lockedSlots: { top: false, bottom: false, outer: false, shoe: false },
+      currentReason: '',
+      currentScore: 95,
+      draftImage: '',
+      aiDraftUsed: false
+    };
+
+    const escapeHtml = (str) =>
+      String(str).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (raw && Array.isArray(raw.items) && raw.items.length > 0) {
+          state.items = raw.items;
+          state.savedOutfits = Array.isArray(raw.savedOutfits) ? raw.savedOutfits : structuredClone(SEED_SAVED_OUTFITS);
+          return;
+        }
+      } catch (e) {}
+      state.items = structuredClone(SEED_ITEMS);
+      state.savedOutfits = structuredClone(SEED_SAVED_OUTFITS);
+      persistState();
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          items: state.items,
+          savedOutfits: state.savedOutfits
+        }));
+      } catch (e) {
+        showToast('Bộ nhớ trình duyệt đầy, hãy dùng ảnh nhẹ hơn.', 'warn');
+      }
+    }
+
+    function showToast(message, tone = 'default') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      const bgClass = tone === 'pop' ? 'bg-popYellow' : tone === 'warn' ? 'bg-popPink' : 'bg-white';
+      el.className = `pointer-events-auto flex items-center justify-between rounded-2xl ${bgClass} px-4 py-2.5 text-xs font-extrabold text-ink sticker-hard`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2200);
+    }
+
+    /* Minh họa SVG sắc nét theo đúng màu và phom dáng khi chưa có ảnh thật */
+    function buildItemVisual(item, aspectClass = 'aspect-[4/5]') {
+      if (item.image) {
+        return `
+          <div class="${aspectClass} w-full overflow-hidden rounded-[16px] bg-canvas">
+            <img src="${item.image}" alt="${escapeHtml(item.name)}" class="h-full w-full object-cover" />
+          </div>
+        `;
+      }
+
+      const fill = COLOR_SWATCHES[item.color] || '#DECBA4';
+      const isLight = ['Trắng kem', 'Be cát', 'Hồng phấn'].includes(item.color);
+      const stroke = isLight ? '#3B3B45' : '#1E1E24';
+      const nameLower = item.name.toLowerCase();
+      let svgBody = '';
+
+      if (item.category === 'Áo') {
+        if (nameLower.includes('sơ mi')) {
+          svgBody = `
+            <path d="M35 28 L50 18 L60 28 L70 18 L85 28 L99 47 L86 55 L80 46 L80 102 L40 102 L40 46 L34 55 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M50 18 L60 32 L70 18" fill="none" stroke="${stroke}" stroke-width="2"/>
+            <line x1="60" y1="32" x2="60" y2="100" stroke="${stroke}" stroke-width="1.6" stroke-dasharray="3 4"/>
+          `;
+        } else {
+          svgBody = `
+            <path d="M35 28 L49 20 Q60 28 71 20 L85 28 L98 46 L85 54 L80 46 L80 102 L40 102 L40 46 L35 54 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M49 20 Q60 29 71 20" fill="none" stroke="${stroke}" stroke-width="2"/>
+          `;
+        }
+      } else if (item.category === 'Áo khoác') {
+        svgBody = `
+          <path d="M32 25 L49 16 L60 32 L71 16 L88 25 L102 50 L87 57 L82 47 L83 104 L37 104 L38 47 L33 57 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+          <line x1="60" y1="32" x2="60" y2="104" stroke="${stroke}" stroke-width="2.2"/>
+          <circle cx="54" cy="54" r="2.2" fill="${stroke}"/>
+          <circle cx="54" cy="70" r="2.2" fill="${stroke}"/>
+        `;
+      } else if (item.category === 'Quần/Váy') {
+        if (nameLower.includes('váy')) {
+          svgBody = `
+            <path d="M40 22 L80 22 L96 102 L24 102 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+            <line x1="40" y1="29" x2="80" y2="29" stroke="${stroke}" stroke-width="2"/>
+          `;
+        } else {
+          svgBody = `
+            <path d="M36 20 L84 20 L90 104 L65 104 L60 55 L55 104 L30 104 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+            <line x1="36" y1="28" x2="84" y2="28" stroke="${stroke}" stroke-width="2"/>
+            <line x1="60" y1="28" x2="60" y2="52" stroke="${stroke}" stroke-width="1.8"/>
+          `;
+        }
+      } else {
+        /* Giày / Phụ kiện */
+        if (nameLower.includes('túi')) {
+          svgBody = `
+            <rect x="34" y="38" width="52" height="54" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+            <path d="M46 38 V26 a14 14 0 0 1 28 0 v12" fill="none" stroke="${stroke}" stroke-width="2.4"/>
+          `;
+        } else {
+          svgBody = `
+            <path d="M20 79 Q26 60 47 60 L66 47 Q78 47 86 60 L103 69 Q107 79 98 85 L24 85 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M22 79 H102" stroke="${stroke}" stroke-width="2"/>
+            <path d="M52 57 Q62 63 72 57" fill="none" stroke="${stroke}" stroke-width="2"/>
+          `;
+        }
+      }
+
+      return `
+        <div class="${aspectClass} flex w-full items-center justify-center rounded-[16px] bg-canvas p-3">
+          <svg viewBox="0 0 120 120" class="h-full w-full max-w-[125px]" aria-hidden="true">
+            ${svgBody}
+          </svg>
+        </div>
+      `;
+    }
+
+    function syncMaterialAndAnchorOptions() {
+      const matSelect = document.getElementById('materialFilterSelect');
+      const materials = [...new Set(state.items.map((i) => i.material))];
+      matSelect.innerHTML = '<option value="all">Mọi chất liệu</option>' +
+        materials.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      matSelect.value = materials.includes(state.filterMaterial) ? state.filterMaterial : 'all';
+
+      const anchorSelect = document.getElementById('ctxAnchor');
+      anchorSelect.innerHTML = '<option value="">Không neo món nào (AI tự chọn hết)</option>' +
+        state.items.map((i) => `<option value="${i.id}">${escapeHtml(i.name)} · ${escapeHtml(i.color)}</option>`).join('');
+      anchorSelect.value = state.items.some((i) => i.id === state.anchorId) ? state.anchorId : '';
+
+      document.getElementById('wardrobeBadgeCount').textContent = state.items.length;
+    }
+
+    /* ==================== RENDER MÀN TỦ ĐỒ ==================== */
+    function renderWardrobe() {
+      syncMaterialAndAnchorOptions();
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = state.items.filter((item) => {
+        if (state.filterCategory !== 'all' && item.category !== state.filterCategory) return false;
+        if (state.filterMaterial !== 'all' && item.material !== state.filterMaterial) return false;
+        if (q && !`${item.name} ${item.color} ${item.material} ${item.category}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('wardrobeGrid');
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full rounded-[24px] border border-dashed border-ink/40 bg-white py-12 text-center">
+            <p class="text-sm font-bold text-ink">Chưa thấy món đồ nào khớp bộ lọc</p>
+            <p class="mt-1 text-xs text-ink/60">Thử đổi danh mục hoặc bấm "+ Thêm đồ" ở góc trên.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item) => {
+        const swatchHex = COLOR_SWATCHES[item.color] || '#DECBA4';
+        const statusPill = item.verified
+          ? `<span class="inline-flex items-center gap-1 rounded-full bg-popMint/45 px-2 py-0.5 text-[10px] font-bold text-ink">✓ Đã duyệt</span>`
+          : `<button type="button" onclick="verifyItemTag('${item.id}')" title="Chạm để xác nhận thẻ AI gợi ý" class="inline-flex items-center gap-1 rounded-full border border-dashed border-ink bg-popPurple/40 px-2 py-0.5 text-[10px] font-extrabold text-ink hover:bg-popPurple">⚡ AI gợi ý · Duyệt</button>`;
+
+        return `
+          <article class="clean-card flex flex-col p-2.5">
+            <div class="relative">
+              ${buildItemVisual(item)}
+              <div class="absolute left-2 top-2">
+                ${statusPill}
+              </div>
+            </div>
+
+            <div class="mt-2.5 flex-1">
+              <h3 class="line-clamp-1 text-xs font-extrabold text-ink sm:text-sm">${escapeHtml(item.name)}</h3>
+              <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] font-semibold text-ink/85">
+                  <span class="h-2.5 w-2.5 rounded-full border border-ink/30" style="background:${swatchHex}"></span>
+                  ${escapeHtml(item.color)}
+                </span>
+                <span class="rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] font-semibold text-ink/85">
+                  ${escapeHtml(item.material)}
+                </span>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center gap-1.5 border-t border-line pt-2.5">
+              <button type="button" onclick="anchorFromCard('${item.id}')" class="flex-1 rounded-xl bg-popYellow/85 py-1.5 text-[11px] font-extrabold text-ink hover:bg-popYellow">
+                Neo phối
+              </button>
+              <button type="button" onclick="openEditModal('${item.id}')" class="rounded-xl border border-line bg-canvas px-2.5 py-1.5 text-[11px] font-bold text-ink/80 hover:border-ink">
+                Sửa
+              </button>
+              <button type="button" onclick="removeItem('${item.id}')" class="rounded-xl border border-line bg-canvas px-2.5 py-1.5 text-[11px] font-bold text-ink/60 hover:border-ink hover:text-ink" aria-label="Xóa món">
+                ✕
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    window.verifyItemTag = (id) => {
+      const item = state.items.find((x) => x.id === id);
+      if (!item) return;
+      item.verified = true;
+      persistState();
+      renderWardrobe();
+      showToast(`Đã xác nhận thẻ cho "${item.name}".`, 'pop');
+    };
+
+    window.anchorFromCard = (id) => {
+      state.anchorId = id;
+      state.lockedSlots = { top: false, bottom: false, outer: false, shoe: false };
+      switchTab('outfit');
+      generateOutfit(false);
+      showToast('Đã neo món vào khung phối đồ!', 'pop');
+    };
+
+    window.removeItem = (id) => {
+      const idx = state.items.findIndex((x) => x.id === id);
+      if (idx === -1) return;
+      const [deleted] = state.items.splice(idx, 1);
+      if (state.anchorId === id) state.anchorId = '';
+      persistState();
+      renderWardrobe();
+      showToast(`Đã xóa "${deleted.name}".`);
+    };
+
+    /* ==================== ENGINE PHỐI ĐỒ (CÓ KHÓA TỪNG SLOT) ==================== */
+    const SLOT_CONFIG = [
+      { key: 'top', label: 'Áo', category: 'Áo' },
+      { key: 'bottom', label: 'Quần / Váy', category: 'Quần/Váy' },
+      { key: 'outer', label: 'Áo khoác', category: 'Áo khoác' },
+      { key: 'shoe', label: 'Giày / Phụ kiện', category: 'Giày/Phụ kiện' }
+    ];
+
+    function scoreCandidate(item, purpose, weather, currentId) {
+      const targetFormality = {
+        'Đi làm': 4,
+        'Đi cà phê': 2.5,
+        'Hẹn hò': 3.5,
+        'Dự tiệc/Sự kiện': 4.8,
+        'Du lịch': 2
+      }[purpose] || 3;
+
+      let score = 10 - Math.abs(item.formality - targetFormality) * 1.8;
+
+      /* Điểm theo thời tiết & chất liệu */
+      if (weather === 'Nóng ẩm') {
+        if (['Linen', 'Cotton', 'Lụa'].includes(item.material)) score += 3.5;
+        if (['Len mỏng', 'Da'].includes(item.material)) score -= 2.5;
+      } else if (weather === 'Se lạnh' || weather === 'Mưa nhẹ') {
+        if (['Len mỏng', 'Kaki', 'Da', 'Tuytsi', 'Denim'].includes(item.material)) score += 3.5;
+      } else {
+        score += 1.5;
+      }
+
+      /* Ưu tiên đổi sang món khác nếu đang bấm Reroll */
+      if (currentId && item.id === currentId) score -= 4;
+
+      /* Nhiễu ngẫu nhiên nhẹ để mỗi lần bấm Đổi phần còn lại ra phương án mới mẻ */
+      score += Math.random() * 3.2;
+      return score;
+    }
+
+    function generateOutfit(respectLocks = true) {
+      if (!state.items.length) return;
+      const anchorItem = state.items.find((i) => i.id === state.anchorId) || null;
+      const nextSlots = { ...state.currentSlots };
+
+      for (const slot of SLOT_CONFIG) {
+        /* Giữ nguyên nếu người dùng đang Khóa slot này */
+        if (respectLocks && state.lockedSlots[slot.key] && state.items.some((i) => i.id === nextSlots[slot.key])) {
+          continue;
+        }
+
+        /* Nếu có Món neo khớp loại slot này -> đặt vào và khóa tự nhiên */
+        if (anchorItem && anchorItem.category === slot.category) {
+          nextSlots[slot.key] = anchorItem.id;
+          continue;
+        }
+
+        let pool = state.items.filter((i) => i.category === slot.category);
+        if (!pool.length) pool = [...state.items];
+
+        pool.sort((a, b) =>
+          scoreCandidate(b, state.purpose, state.weather, nextSlots[slot.key]) -
+          scoreCandidate(a, state.purpose, state.weather, nextSlots[slot.key])
+        );
+
+        nextSlots[slot.key] = pool[0] ? pool[0].id : '';
+      }
+
+      state.currentSlots = nextSlots;
+      buildOutfitExplanation();
+      renderOutfitStudio();
+    }
+
+    function buildOutfitExplanation() {
+      const picked = SLOT_CONFIG
+        .map((s) => state.items.find((i) => i.id === state.currentSlots[s.key]))
+        .filter(Boolean);
+
+      if (!picked.length) {
+        state.currentReason = 'Tủ đồ đang trống, hãy thêm vài món để AI bắt đầu phối.';
+        return;
+      }
+
+      const colors = [...new Set(picked.map((i) => i.color))];
+      const materials = [...new Set(picked.map((i) => i.material))];
+      const weatherNote = {
+        'Nóng ẩm': 'ưu tiên chất liệu thoáng nhẹ để không bị bí cả ngày',
+        'Mát mẻ': 'cân bằng độ dày vừa phải, dễ cởi/khoác linh hoạt',
+        'Se lạnh': 'giữ ấm tốt nhờ lớp khoác và bề mặt vải đứng phom',
+        'Mưa nhẹ': 'hạn chế chất liệu quá mỏng và ưu tiên phom gọn gàng'
+      }[state.weather] || 'phù hợp điều kiện thời tiết hiện tại';
+
+      const colorNote = colors.length <= 3
+        ? `Bảng màu ${colors.join(' – ')} giữ tổng thể hài hòa, không rối mắt.`
+        : `Phối đan xen ${colors.slice(0, 3).join(', ')} tạo điểm nhấn trẻ trung.`;
+
+      state.currentReason = `Cho dịp ${state.purpose.toLowerCase()} trong tiết trời ${state.weather.toLowerCase()}, sự kết hợp giữa ${materials.join(', ')} ${weatherNote}. ${colorNote}`;
+      state.currentScore = Math.min(99, Math.max(88, 91 + (4 - Math.min(3, colors.length)) * 2));
+    }
+
+    function renderOutfitStudio() {
+      document.getElementById('outfitScoreTag').textContent = `Hợp vibe ${state.currentScore}%`;
+      document.getElementById('outfitReasonText').textContent = state.currentReason;
+
+      const grid = document.getElementById('outfitSlotsGrid');
+      grid.innerHTML = SLOT_CONFIG.map((slot) => {
+        const item = state.items.find((i) => i.id === state.currentSlots[slot.key]);
+        const isLocked = Boolean(state.lockedSlots[slot.key]);
+
+        return `
+          <div class="flex flex-col rounded-[22px] border-[1.5px] ${isLocked ? 'border-ink bg-popYellow/15' : 'border-line bg-white'} p-2.5 transition-colors">
+            <div class="mb-2 flex items-center justify-between gap-1">
+              <span class="text-[11px] font-extrabold text-ink/75">${slot.label}</span>
+              <button type="button" onclick="toggleLockSlot('${slot.key}')" class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${isLocked ? 'bg-popYellow text-ink sticker-badge' : 'border border-line bg-canvas text-ink/70 hover:border-ink'}">
+                ${isLocked ? '🔒 Đã khóa' : '🔓 Khóa món'}
+              </button>
+            </div>
+
+            ${item ? `
+              ${buildItemVisual(item, 'aspect-square')}
+              <p class="mt-2 line-clamp-1 text-xs font-extrabold text-ink">${escapeHtml(item.name)}</p>
+              <p class="mt-0.5 text-[11px] font-medium text-ink/65">${escapeHtml(item.color)} · ${escapeHtml(item.material)}</p>
+            ` : `
+              <div class="flex aspect-square items-center justify-center rounded-2xl bg-canvas text-xs text-ink/45">Chưa có món</div>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      renderSavedOutfits();
+    }
+
+    window.toggleLockSlot = (slotKey) => {
+      state.lockedSlots[slotKey] = !state.lockedSlots[slotKey];
+      renderOutfitStudio();
+    };
+
+    function renderSavedOutfits() {
+      document.getElementById('savedOutfitsCount').textContent = state.savedOutfits.length;
+      const wrap = document.getElementById('savedOutfitsGrid');
+
+      if (!state.savedOutfits.length) {
+        wrap.innerHTML = `<p class="col-span-full rounded-2xl border border-dashed border-line bg-white p-6 text-center text-xs text-ink/55">Chưa có bộ đồ nào được lưu. Bấm "♥ Lưu bộ đồ" ở trên để giữ lại combo ưng ý.</p>`;
+        return;
+      }
+
+      wrap.innerHTML = state.savedOutfits.map((outfit, idx) => {
+        const items = Object.values(outfit.slots)
+          .map((id) => state.items.find((i) => i.id === id))
+          .filter(Boolean);
+
+        return `
+          <div class="clean-card flex items-center justify-between gap-3 p-3">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <div class="flex -space-x-2.5 shrink-0">
+                ${items.slice(0, 4).map((it) => `
+                  <div class="h-12 w-10 overflow-hidden rounded-xl border-[1.5px] border-white bg-canvas shadow-sm">
+                    ${buildItemVisual(it, 'h-full w-full')}
+                  </div>
+                `).join('')}
+              </div>
+              <div class="min-w-0">
+                <p class="truncate text-xs font-extrabold text-ink sm:text-sm">${escapeHtml(outfit.title)}</p>
+                <p class="mt-0.5 text-[11px] font-semibold text-ink/60">${escapeHtml(outfit.purpose)} · ${escapeHtml(outfit.weather)}</p>
+              </div>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-1.5">
+              <button type="button" onclick="applySavedOutfit(${idx})" class="rounded-xl bg-popPurple/65 px-2.5 py-1.5 text-[11px] font-extrabold text-ink hover:bg-popPurple">Nạp lại</button>
+              <button type="button" onclick="deleteSavedOutfit(${idx})" class="rounded-xl border border-line bg-canvas px-2 py-1.5 text-[11px] font-bold text-ink/60 hover:border-ink">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.applySavedOutfit = (idx) => {
+      const saved = state.savedOutfits[idx];
+      if (!saved) return;
+      state.purpose = saved.purpose;
+      state.weather = saved.weather;
+      state.currentSlots = { ...saved.slots };
+      state.lockedSlots = { top: false, bottom: false, outer: false, shoe: false };
+      state.currentReason = saved.reason || '';
+      document.getElementById('ctxPurpose').value = state.purpose;
+      document.getElementById('ctxWeather').value = state.weather;
+      renderOutfitStudio();
+      showToast(`Đã nạp lại "${saved.title}".`, 'pop');
+    };
+
+    window.deleteSavedOutfit = (idx) => {
+      state.savedOutfits.splice(idx, 1);
+      persistState();
+      renderSavedOutfits();
+      showToast('Đã xóa bộ đồ đã lưu.');
+    };
+
+    /* ==================== CHUYỂN TAB ==================== */
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const isWardrobe = tab === 'wardrobe';
+      document.getElementById('viewWardrobe').classList.toggle('hidden', !isWardrobe);
+      document.getElementById('viewOutfit').classList.toggle('hidden', isWardrobe);
+
+      const btnW = document.getElementById('tabWardrobe');
+      const btnO = document.getElementById('tabOutfit');
+
+      if (isWardrobe) {
+        btnW.className = 'rounded-xl px-3.5 py-1.5 text-xs font-bold sm:text-sm bg-popYellow text-ink sticker-hard';
+        btnO.className = 'rounded-xl px-3.5 py-1.5 text-xs font-bold text-ink/70 hover:text-ink sm:text-sm';
+        renderWardrobe();
+      } else {
+        btnO.className = 'rounded-xl px-3.5 py-1.5 text-xs font-bold sm:text-sm bg-popYellow text-ink sticker-hard';
+        btnW.className = 'rounded-xl px-3.5 py-1.5 text-xs font-bold text-ink/70 hover:text-ink sm:text-sm';
+        syncMaterialAndAnchorOptions();
+        if (!state.currentSlots.top && !state.currentSlots.bottom) {
+          generateOutfit(false);
+        } else {
+          renderOutfitStudio();
+        }
+      }
+    }
+
+    /* ==================== MODAL THÊM / SỬA + AI GỢI Ý THẺ ==================== */
+    function refreshModalPreview() {
+      const mockItem = {
+        name: document.getElementById('fieldName').value || 'Món mới',
+        category: document.getElementById('fieldCategory').value,
+        material: document.getElementById('fieldMaterial').value,
+        color: document.getElementById('fieldColor').value,
+        image: state.draftImage
+      };
+      document.getElementById('modalThumbPreview').innerHTML = buildItemVisual(mockItem, 'h-full w-full');
+    }
+
+    function openAddModal() {
+      document.getElementById('modalHeading').textContent = 'Thêm món vào tủ';
+      document.getElementById('fieldId').value = '';
+      document.getElementById('fieldName').value = '';
+      document.getElementById('fieldCategory').value = 'Áo';
+      document.getElementById('fieldMaterial').value = 'Cotton';
+      document.getElementById('fieldColor').value = 'Trắng kem';
+      document.getElementById('fieldFormality').value = '3';
+      document.getElementById('fieldVerified').checked = true;
+      document.getElementById('aiHintBanner').classList.add('hidden');
+      state.draftImage = '';
+      refreshModalPreview();
+
+      const modal = document.getElementById('itemModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    window.openEditModal = (id) => {
+      const item = state.items.find((x) => x.id === id);
+      if (!item) return;
+      document.getElementById('modalHeading').textContent = 'Chỉnh sửa món đồ';
+      document.getElementById('fieldId').value = item.id;
+      document.getElementById('fieldName').value = item.name;
+      document.getElementById('fieldCategory').value = item.category;
+      document.getElementById('fieldMaterial').value = item.material;
+      document.getElementById('fieldColor').value = item.color;
+      document.getElementById('fieldFormality').value = String(item.formality);
+      document.getElementById('fieldVerified').checked = Boolean(item.verified);
+      document.getElementById('aiHintBanner').classList.add('hidden');
+      state.draftImage = item.image || '';
+      refreshModalPreview();
+
+      const modal = document.getElementById('itemModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    function closeItemModal() {
+      const modal = document.getElementById('itemModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 640;
+            let { width, height } = img;
+            if (width > height && width > maxDim) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else if (height > maxDim) {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function runAiTagSuggestion() {
+      const rawName = document.getElementById('fieldName').value.trim().toLowerCase();
+      if (!rawName) {
+        showToast('Nhập tên món trước để AI nhận diện nhé!', 'warn');
+        document.getElementById('fieldName').focus();
+        return;
+      }
+
+      let category = 'Áo';
+      let material = 'Cotton';
+      let color = 'Trắng kem';
+      let formality = '3';
+
+      /* Nhận diện loại trang phục */
+      if (rawName.includes('khoác') || rawName.includes('cardigan') || rawName.includes('blazer') || rawName.includes('jacket')) {
+        category = 'Áo khoác';
+      } else if (rawName.includes('quần') || rawName.includes('váy') || rawName.includes('jeans') || rawName.includes('chân váy')) {
+        category = 'Quần/Váy';
+      } else if (rawName.includes('giày') || rawName.includes('loafer') || rawName.includes('sneaker') || rawName.includes('túi') || rawName.includes('sandal')) {
+        category = 'Giày/Phụ kiện';
+      }
+
+      /* Nhận diện chất liệu */
+      if (rawName.includes('linen') || rawName.includes('đũi')) material = 'Linen';
+      else if (rawName.includes('denim') || rawName.includes('jeans') || rawName.includes('bò')) material = 'Denim';
+      else if (rawName.includes('lụa') || rawName.includes('satin')) material = 'Lụa';
+      else if (rawName.includes('len') || rawName.includes('dệt kim')) material = 'Len mỏng';
+      else if (rawName.includes('kaki')) material = 'Kaki';
+      else if (rawName.includes('da') || rawName.includes('loafer')) material = 'Da';
+      else if (rawName.includes('tây') || rawName.includes('tuytsi')) material = 'Tuytsi';
+
+      /* Nhận diện màu sắc */
+      if (rawName.includes('đen')) color = 'Đen';
+      else if (rawName.includes('be') || rawName.includes('cát') || rawName.includes('kem nhạt')) color = 'Be cát';
+      else if (rawName.includes('xanh denim') || rawName.includes('xanh dương') || rawName.includes('jeans')) color = 'Xanh denim';
+      else if (rawName.includes('xám') || rawName.includes('ghi')) color = 'Xám khói';
+      else if (rawName.includes('hồng')) color = 'Hồng phấn';
+      else if (rawName.includes('olive') || rawName.includes('rêu')) color = 'Xanh olive';
+      else if (rawName.includes('nâu')) color = 'Nâu da';
+      else if (rawName.includes('trắng')) color = 'Trắng kem';
+
+      /* Nhận diện độ trang trọng */
+      if (rawName.includes('tây') || rawName.includes('blazer') || rawName.includes('lụa')) formality = '4';
+      else if (rawName.includes('sơ mi') || rawName.includes('loafer')) formality = '4';
+      else if (rawName.includes('thun') || rawName.includes('sneaker') || rawName.includes('jeans')) formality = '2';
+
+      document.getElementById('fieldCategory').value = category;
+      document.getElementById('fieldMaterial').value = material;
+      document.getElementById('fieldColor').value = color;
+      document.getElementById('fieldFormality').value = formality;
+      document.getElementById('fieldVerified').checked = false;
+      document.getElementById('aiHintBanner').classList.remove('hidden');
+
+      refreshModalPreview();
+      showToast('⚡ AI đã điền nháp thẻ!', 'pop');
+    }
+
+    /* ==================== GẮN SỰ KIỆN ==================== */
+    function bindEvents() {
+      document.getElementById('tabWardrobe').onclick = () => switchTab('wardrobe');
+      document.getElementById('tabOutfit').onclick = () => switchTab('outfit');
+      document.getElementById('btnOpenAddModal').onclick = openAddModal;
+      document.getElementById('btnCloseModal').onclick = closeItemModal;
+      document.getElementById('btnCancelModal').onclick = closeItemModal;
+
+      /* Lọc danh mục */
+      document.querySelectorAll('.cat-chip').forEach((chip) => {
+        chip.onclick = () => {
+          state.filterCategory = chip.dataset.cat;
+          document.querySelectorAll('.cat-chip').forEach((c) => {
+            c.className = c === chip
+              ? 'cat-chip shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white'
+              : 'cat-chip shrink-0 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink/80 hover:border-ink';
+          });
+          renderWardrobe();
+        };
+      });
+
+      document.getElementById('materialFilterSelect').onchange = (e) => {
+        state.filterMaterial = e.target.value;
+        renderWardrobe();
+      };
+
+      document.getElementById('searchWardrobeInput').oninput = (e) => {
+        state.searchQuery = e.target.value;
+        renderWardrobe();
+      };
+
+      document.getElementById('btnResetSeed').onclick = () => {
+        state.items = structuredClone(SEED_ITEMS);
+        state.savedOutfits = structuredClone(SEED_SAVED_OUTFITS);
+        persistState();
+        renderWardrobe();
+        showToast('Đã khôi phục 8 món đồ mẫu.', 'pop');
+      };
+
+      /* Sự kiện trong Modal */
+      ['fieldName', 'fieldCategory', 'fieldMaterial', 'fieldColor'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', refreshModalPreview);
+      });
+
+      document.getElementById('fieldPhotoInput').onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        state.draftImage = await compressImageFile(file);
+        refreshModalPreview();
+        showToast('Đã tải & nén nhẹ ảnh trang phục.');
+      };
+
+      document.getElementById('btnClearPhoto').onclick = () => {
+        state.draftImage = '';
+        document.getElementById('fieldPhotoInput').value = '';
+        refreshModalPreview();
+      };
+
+      document.getElementById('btnAiSuggestTags').onclick = runAiTagSuggestion;
+
+      document.getElementById('itemForm').onsubmit = (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('fieldId').value;
+        const record = {
+          name: document.getElementById('fieldName').value.trim(),
+          category: document.getElementById('fieldCategory').value,
+          material: document.getElementById('fieldMaterial').value,
+          color: document.getElementById('fieldColor').value,
+          formality: Number(document.getElementById('fieldFormality').value),
+          verified: document.getElementById('fieldVerified').checked,
+          image: state.draftImage
+        };
+
+        if (editId) {
+          const existing = state.items.find((x) => x.id === editId);
+          if (existing) Object.assign(existing, record);
+          showToast('Đã cập nhật món đồ!', 'pop');
+        } else {
+          state.items.unshift({ id: 'w-' + Date.now(), ...record });
+          showToast('Đã thêm món mới vào tủ!', 'pop');
+        }
+
+        persistState();
+        closeItemModal();
+        renderWardrobe();
+      };
+
+      /* Sự kiện trong Màn Phối đồ */
+      document.getElementById('ctxPurpose').onchange = (e) => {
+        state.purpose = e.target.value;
+        generateOutfit(true);
+      };
+
+      document.getElementById('ctxWeather').onchange = (e) => {
+        state.weather = e.target.value;
+        generateOutfit(true);
+      };
+
+      document.getElementById('ctxAnchor').onchange = (e) => {
+        state.anchorId = e.target.value;
+        generateOutfit(true);
+      };
+
+      document.getElementById('btnGenerateOutfit').onclick = () => {
+        generateOutfit(true);
+        showToast('Đã phối phương án mới!', 'pop');
+      };
+
+      document.getElementById('btnRerollUnlocked').onclick = () => {
+        generateOutfit(true);
+        showToast('Đã đổi các món chưa khóa.');
+      };
+
+      document.getElementById('btnSaveOutfit').onclick = () => {
+        const title = `${state.purpose} · ${state.weather}`;
+        state.savedOutfits.unshift({
+          id: 'so-' + Date.now(),
+          title,
+          purpose: state.purpose,
+          weather: state.weather,
+          slots: { ...state.currentSlots },
+          reason: state.currentReason
+        });
+        persistState();
+        renderSavedOutfits();
+        showToast('♥ Đã lưu bộ đồ vào bộ sưu tập!', 'pop');
+      };
+    }
+
+    /* Khởi chạy */
+    loadState();
+    bindEvents();
+    renderWardrobe();
+    generateOutfit(false);
+  </script>
+</body>
+</html>
